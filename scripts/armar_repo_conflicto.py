@@ -67,11 +67,33 @@ def lee(ruta):
     assert len({(c, s) for c, s, _ in sal}) == len(sal), 'dos entidades con el mismo nombre de archivo'
     return sal
 
+def versiones(ents):
+    """Chile y Argentina según cada posición: al país que reclama se le suma la zona que reclamó y no obtuvo, y se le resta al otro.
+    Base: países del fork corregido de Natural Earth 1:10 M (límite vigente)."""
+    B = json.load(open(os.path.join(AQUI, 'natural_earth_fix', 'out', 'chl_arg_10m_poligonos.geojson'), encoding='utf8'))['features']
+    base = {f['properties']['SOVEREIGNT']: shape(f['geometry']).buffer(0) for f in B if f['properties']['SOVEREIGNT'] in ('Chile', 'Argentina', 'Southern Patagonian Ice Field')}
+    tierra = unary_union(list(base.values())); total = sum(g.area for g in base.values())
+    rot = {'Chile': 'Chile', 'Argentina': 'Argentina', 'Southern Patagonian Ice Field': 'Campo de Hielo Patagónico Sur (límite pendiente de demarcar)'}
+    def feats(d): return [{'type': 'Feature', 'properties': {'nombre': rot[k], 'km2': round(km2(g), 1)}, 'geometry': json.loads(json.dumps(mapping(g)))} for k, g in d.items() if not g.is_empty]
+    sal = [('limite_vigente', 'Límite vigente', feats(base))]
+    for pais in ('Chile', 'Argentina'):
+        z = [shape(f['geometry']) for k, _, f in ents if k == 'zonas' and f['properties']['nombre'].startswith('Área reclamada por ' + pais)]
+        if not z: continue
+        z = z[0].intersection(tierra); cerca = base[pais].intersection(z.buffer(0.1)); u = unary_union([z, cerca])
+        # el borde de la zona del lado del laudo no calza al metro con la frontera de la base: las rendijas de hasta ~1 km entre ambos se cierran
+        rend = u.buffer(0.01).buffer(-0.01).difference(u).intersection(tierra)
+        gana = make_valid(unary_union([base[pais], z] + [q for q in getattr(rend, 'geoms', [rend]) if q.geom_type == 'Polygon' and q.distance(z) < 1e-6]))
+        d = {k: (gana if k == pais else make_valid(g.difference(gana))) for k, g in base.items()}
+        d = {k: unary_union([q for q in getattr(g, 'geoms', [g]) if q.geom_type == 'Polygon']) for k, g in d.items()}
+        assert abs(sum(g.area for g in d.values()) - total) < 1e-6 and d[pais].area > base[pais].area, pais   # se reparte la misma tierra, sin solapes ni huecos
+        sal.append(('posicion_' + slug(pais), 'Posición de ' + pais, feats(d)))
+    return sal
+
 def escribe_shp(base, feats):
     with shapefile.Writer(base, encoding='utf-8') as w:
         w.field('nombre', 'C', 200); w.field('grupo', 'C', 200); w.field('medida', 'N', 12, 1)   # km² en las áreas, km en las líneas
         for f in feats:
-            p = f['properties']; w.shape(f['geometry']); w.record(p['nombre'], p['grupo'], p.get('km2', p.get('km')))
+            p = f['properties']; w.shape(f['geometry']); w.record(p['nombre'], p.get('grupo', ''), p.get('km2', p.get('km')))
     open(base + '.prj', 'w').write(WGS84); open(base + '.cpg', 'w').write('UTF-8')
     r = shapefile.Reader(base, encoding='utf-8'); assert len(r) == len(feats), base   # lo escrito se lee de vuelta completo
     for f, s in zip(feats, r.shapes()):
@@ -89,7 +111,20 @@ def mapa(ruta, ents, titulo):
     ax.set_aspect(1.35); ax.set_title(titulo); ax.legend(fontsize=7, loc='lower left', bbox_to_anchor=(1.02, 0)); ax.grid(alpha=0.3)
     fig.savefig(ruta, dpi=110, bbox_inches='tight'); plt.close(fig)
 
-def readme(c, ents):
+def catalogo(c):
+    p = c['prefijo']
+    return '\n'.join(['# Catálogo: qué usar según lo que se quiera mostrar', '', '| Si quieres mostrar… | Usa |', '| --- | --- |',
+        '| La línea que reclamaba cada país | `geojson/%s_trazados.geojson`, o cada línea suelta en `geojson/trazados/` |' % p,
+        '| La línea que fijó el laudo y sus revisiones | `geojson/%s_limites.geojson` si existe; si no, el borde de las zonas del lado del laudo |' % p,
+        '| Cuánto territorio reclamó cada parte y quedó para la otra | `geojson/%s_zonas.geojson` (propiedad `km2`) |' % p,
+        '| Un mapa de Chile y Argentina tal como los veía cada parte | `geojson/versiones/posicion_chile.geojson` y `posicion_argentina.geojson` |',
+        '| El mapa con el límite de hoy | `geojson/versiones/limite_vigente.geojson` |',
+        '| Todo junto en Google Earth, con carpetas y colores | `kml/%s.kml` |' % p,
+        '| Lo mismo en QGIS o ArcGIS | la carpeta `shp/`, con la misma organización que `geojson/` |',
+        '| El trazado original antes de ajustarlo al relieve | `fuentes/` y la carpeta de respaldo dentro del KML |', '',
+        'Propiedades: `nombre`, `grupo`, `descripcion` y `km` (líneas) o `km2` (áreas). En los shapefiles: `nombre`, `grupo` y `medida`.', ''])
+
+def readme(c, ents, vers):
     L = ['# ' + c['titulo'], '', c['resumen'], '', 'Todo en WGS 84 (EPSG:4326), coordenadas en orden longitud, latitud. Cada entidad está en GeoJSON y en shapefile, '
          'sola y dentro de la colección de su categoría; `kml/` trae el KML completo, con sus carpetas y estilos.', '', '![Mapa de comprobación](comprobaciones/mapa.png)', '']
     for cat in ('trazados', 'limites', 'zonas'):
@@ -101,6 +136,13 @@ def readme(c, ents):
             p = f['properties']; m = ('%s km²' % format(round(p['km2']), ',d').replace(',', '.')) if 'km2' in p else ('%s km' % format(round(p['km']), ',d').replace(',', '.'))
             L.append('| `%s` | %s | %s | %s |' % (s, p['nombre'], p.get('descripcion') or p['grupo'], m))
         L.append('')
+    L += ['## Versiones (países según cada posición)', '', 'En `geojson/versiones/` y `shp/versiones/`: Chile y Argentina completos tal como quedarían con cada línea. '
+          'La base es el límite vigente de Natural Earth 1:10.000.000 corregido; a quien reclama se le suma la zona que reclamó y no obtuvo, y se le resta al otro.', '',
+          '| Archivo | Versión | Chile | Argentina |', '| --- | --- | --- | --- |']
+    for s, n, fs in vers:
+        a = {f['properties']['nombre']: format(round(f['properties']['km2']), ',d').replace(',', '.') + ' km²' for f in fs}
+        L.append('| `%s` | %s | %s | %s |' % (s, n, a['Chile'], a['Argentina']))
+    L += ['', 'Las superficies de país incluyen todo su territorio continental e insular de la base, sin la Antártica. Ver también [CATALOGO.md](CATALOGO.md).', '']
     L += ['Las medidas son geodésicas sobre el elipsoide WGS 84 y se calculan de las geometrías de este repositorio; miden estos contornos, no son cifras oficiales. '
           'Los nombres dentro del KML llevan km² calculados antes con otro método y difieren en menos de 1 %.', '',
           '## Fuentes y método', '',
@@ -130,5 +172,12 @@ if __name__ == '__main__':
     shutil.copyfile(os.path.abspath(__file__), os.path.join(D, 'scripts', 'armar_repo_conflicto.py'))
     json.dump([dict(f['properties'], categoria=k, archivo=s) for k, s, f in ents], open(os.path.join(D, 'comprobaciones', 'resumen.json'), 'w', encoding='utf8'), ensure_ascii=False, indent=1)
     mapa(os.path.join(D, 'comprobaciones', 'mapa.png'), ents, c['titulo'])
-    open(os.path.join(D, 'README.md'), 'w', encoding='utf8').write(readme(c, ents))
+    vers = versiones(ents)
+    for d in ('geojson', 'shp'): os.makedirs(os.path.join(D, d, 'versiones'))
+    for s, n, fs in vers:
+        json.dump({'type': 'FeatureCollection', 'features': fs}, open(os.path.join(D, 'geojson', 'versiones', s + '.geojson'), 'w', encoding='utf8'), ensure_ascii=False)
+        escribe_shp(os.path.join(D, 'shp', 'versiones', s), fs)
+        print('versión   %-20s %s' % (s, {f['properties']['nombre'][:9]: f['properties']['km2'] for f in fs}))
+    open(os.path.join(D, 'README.md'), 'w', encoding='utf8').write(readme(c, ents, vers))
+    open(os.path.join(D, 'CATALOGO.md'), 'w', encoding='utf8').write(catalogo(c))
     for k, s, f in ents: print('%-9s %-62s %s' % (k, s, {x: v for x, v in f['properties'].items() if x in ('km', 'km2')}))

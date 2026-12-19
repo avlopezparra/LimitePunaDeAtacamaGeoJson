@@ -35,6 +35,18 @@ Colección: `geojson/puna_zonas.geojson` y `shp/puna_zonas.*`.
 | `area_reclamada_por_chile_y_otorgada_a_argentina` | Área reclamada por Chile y otorgada a Argentina | Reclamado por Chile (1898), otorgado a Argentina | 64.446 km² |
 | `area_reclamada_por_argentina_y_otorgada_a_chile` | Área reclamada por Argentina y otorgada a Chile | Reclamado por Argentina (1898), otorgado a Chile | 12.319 km² |
 
+## Versiones (países según cada posición)
+
+En `geojson/versiones/` y `shp/versiones/`: Chile y Argentina completos tal como quedarían con cada línea. La base es el límite vigente de Natural Earth 1:10.000.000 corregido; a quien reclama se le suma la zona que reclamó y no obtuvo, y se le resta al otro.
+
+| Archivo | Versión | Chile | Argentina |
+| --- | --- | --- | --- |
+| `limite_vigente` | Límite vigente | 743.059 km² | 2.777.611 km² |
+| `posicion_chile` | Posición de Chile | 807.508 km² | 2.713.162 km² |
+| `posicion_argentina` | Posición de Argentina | 730.699 km² | 2.789.971 km² |
+
+Las superficies de país incluyen todo su territorio continental e insular de la base, sin la Antártica. Ver también [CATALOGO.md](CATALOGO.md).
+
 Las medidas son geodésicas sobre el elipsoide WGS 84 y se calculan de las geometrías de este repositorio; miden estos contornos, no son cifras oficiales. Los nombres dentro del KML llevan km² calculados antes con otro método y difieren en menos de 1 %.
 
 ## Fuentes y método
