@@ -1,0 +1,1 @@
+{"type": "FeatureCollection", "features": [{"type": "Feature", "properties": {"nombre": "Revisión 1904", "grupo": "Laudos, revisiones y frontera acordada (calcados)", "km": 13.9}, "geometry": {"type": "LineString", "coordinates": [[-67.00419, -22.99078], [-67.00669, -22.9852], [-67.08224, -22.91105], [-67.09098, -22.90278], [-67.09718, -22.90083]]}}]}

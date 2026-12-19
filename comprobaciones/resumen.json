@@ -1,0 +1,60 @@
+[
+ {
+  "nombre": "Línea reclamada por Argentina en 1898 - altas cumbres",
+  "grupo": "Reclamo argentino 1898 - altas cumbres",
+  "km": 713.5,
+  "categoria": "trazados",
+  "archivo": "linea_reclamada_por_argentina_en_1898_altas_cumbres"
+ },
+ {
+  "nombre": "Línea reclamada por Chile en 1898 - divisoria de aguas",
+  "grupo": "Reclamo chileno 1898 - divisoria de aguas",
+  "km": 972.2,
+  "categoria": "trazados",
+  "archivo": "linea_reclamada_por_chile_en_1898_divisoria_de_aguas"
+ },
+ {
+  "nombre": "Laudo 1899",
+  "grupo": "Laudos, revisiones y frontera acordada (calcados)",
+  "km": 471.0,
+  "categoria": "limites",
+  "archivo": "laudo_1899"
+ },
+ {
+  "nombre": "Revisión 1902",
+  "grupo": "Laudos, revisiones y frontera acordada (calcados)",
+  "km": 69.3,
+  "categoria": "limites",
+  "archivo": "revision_1902"
+ },
+ {
+  "nombre": "Revisión 1904",
+  "grupo": "Laudos, revisiones y frontera acordada (calcados)",
+  "km": 13.9,
+  "categoria": "limites",
+  "archivo": "revision_1904"
+ },
+ {
+  "nombre": "Frontera acordada (negra)",
+  "grupo": "Laudos, revisiones y frontera acordada (calcados)",
+  "km": 342.5,
+  "categoria": "limites",
+  "archivo": "frontera_acordada_negra"
+ },
+ {
+  "nombre": "Área reclamada por Chile y otorgada a Argentina",
+  "grupo": "Áreas (reclamo hasta la línea del laudo)",
+  "descripcion": "Reclamado por Chile (1898), otorgado a Argentina",
+  "km2": 64446.0,
+  "categoria": "zonas",
+  "archivo": "area_reclamada_por_chile_y_otorgada_a_argentina"
+ },
+ {
+  "nombre": "Área reclamada por Argentina y otorgada a Chile",
+  "grupo": "Áreas (reclamo hasta la línea del laudo)",
+  "descripcion": "Reclamado por Argentina (1898), otorgado a Chile",
+  "km2": 12318.6,
+  "categoria": "zonas",
+  "archivo": "area_reclamada_por_argentina_y_otorgada_a_chile"
+ }
+]
